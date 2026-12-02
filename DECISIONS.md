@@ -60,8 +60,11 @@ should be verified with a real key before the demo.
 
 ## 4. Scans and OCR
 
-If the PDF has no text layer, it's OCR'd with Tesseract (300 dpi), and the mean word confidence is
-recorded. Below 75%, a warning is raised. Two OCR repairs, both done by rules:
+If the PDF has no text layer and Gemini is available, the page image goes **straight to Gemini**, which
+reads scans natively. Local OCR is skipped: on the free 0.1-CPU server, Tesseract took ~57 s of a 63 s
+run and added nothing Gemini needed. If Gemini is unavailable or fails, the page is OCR'd with
+Tesseract (300 dpi) and the offline extractor takes over. The mean word confidence is recorded, and
+below 75% a warning is raised. Two OCR repairs, both done by rules:
 - **IFSC:** the 5th character is always `0`; OCR often reads it as the letter `O`. That gets corrected.
 - **GSTIN:** if a GSTIN fails validation, common OCR swaps (O↔0, I↔1, Z↔2, S↔5, B↔8, plus an extra or
   missing character) are tried. A repair is kept only if it passes the **GSTIN checksum digit**, and is
