@@ -1,0 +1,10 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+pdfplumber==0.11.4
+pypdfium2==4.30.0
+pytesseract==0.3.13
+pillow==11.0.0
+httpx==0.28.1
+rapidfuzz==3.10.1
+reportlab==4.2.5

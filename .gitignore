@@ -1,0 +1,8 @@
+node_modules/
+frontend/dist/
+backend/ap.db
+backend/storage/
+__pycache__/
+*.pyc
+.env
+samples/

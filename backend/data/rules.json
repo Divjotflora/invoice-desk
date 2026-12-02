@@ -1,0 +1,13 @@
+{
+  "unit_price_tolerance_pct": 1.0,
+  "amount_tolerance_pct": 2.0,
+  "amount_tolerance_abs": 5000,
+  "po_overbilling_tolerance_pct": 2.0,
+  "po_inference_min_confidence": 0.80,
+  "vendor_name_match_min": 85,
+  "duplicate_lookback_days": 180,
+  "max_invoice_age_days": 180,
+  "valid_gst_rates": [0, 5, 12, 18, 28],
+  "controller_approval_above": 1000000,
+  "arithmetic_tolerance_abs": 1.0
+}
