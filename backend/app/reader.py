@@ -54,7 +54,8 @@ def ocr(pdf_bytes: bytes) -> dict:
     doc = pdfium.PdfDocument(pdf_bytes)
     texts, confs = [], []
     for page in doc:
-        img = page.render(scale=300 / 72).to_pil().convert("L")
+        # 200 dpi: same accuracy on our scans, ~40% faster than 300 on a small server
+        img = page.render(scale=200 / 72).to_pil().convert("L")
         d = pytesseract.image_to_data(img, config="--psm 6", output_type=pytesseract.Output.DICT)
         lines = {}
         for i, word in enumerate(d["text"]):
