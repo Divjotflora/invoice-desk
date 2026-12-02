@@ -529,7 +529,7 @@ function DecisionPanel({ run, result }) {
         </div>
       )}
       <div className="section small muted">
-        Read by {result.engine} from {result.read_method === 'ocr' ? 'a scanned image (OCR)' : "the PDF's text"} · {Math.round(result.confidence * 100)}% confidence in the inputs
+        Read by {result.engine} from {result.read_method === 'ocr' ? 'a scanned image (OCR)' : result.read_method === 'image' ? 'a scanned image' : "the PDF's text"} · {Math.round(result.confidence * 100)}% confidence in the inputs
       </div>
     </section>
   )
