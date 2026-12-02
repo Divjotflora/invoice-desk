@@ -12,7 +12,8 @@ import time
 import httpx
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"]
+# flash-lite has its own (larger) free-tier quota, so it is the first fallback when flash is rate-limited
+DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"]
 
 PROMPT = """You are an accounts-payable data extraction system. Read the attached vendor invoice
 and return ONLY a JSON object with exactly these keys:
@@ -69,7 +70,7 @@ def _parse_json(text: str) -> dict:
         raise
 
 
-def extract(pdf_bytes: bytes, ocr_text: str | None = None, timeout: float = 60.0) -> dict:
+def extract(pdf_bytes: bytes, ocr_text: str | None = None, timeout: float = 40.0) -> dict:
     """Returns {'data': {...}, 'model': str, 'latency_ms': int, 'usage': {...}}."""
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
