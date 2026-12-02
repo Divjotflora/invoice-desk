@@ -49,8 +49,20 @@ class LLMError(Exception):
     pass
 
 
+def _key():
+    # tolerate stray whitespace / quotes from copy-pasting the key into a hosting dashboard
+    return (os.environ.get("GEMINI_API_KEY") or "").strip().strip('"').strip("'").strip()
+
+
+def _err(r):
+    try:
+        return r.json()["error"]["message"][:160]
+    except Exception:
+        return r.text[:160]
+
+
 def available() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY"))
+    return bool(_key())
 
 
 def model_list():
@@ -72,7 +84,7 @@ def _parse_json(text: str) -> dict:
 
 def extract(pdf_bytes: bytes, ocr_text: str | None = None, timeout: float = 40.0) -> dict:
     """Returns {'data': {...}, 'model': str, 'latency_ms': int, 'usage': {...}}."""
-    key = os.environ.get("GEMINI_API_KEY")
+    key = _key()
     if not key:
         raise LLMError("GEMINI_API_KEY is not set")
     parts = [{"inline_data": {"mime_type": "application/pdf", "data": base64.b64encode(pdf_bytes).decode()}},
@@ -97,7 +109,7 @@ def extract(pdf_bytes: bytes, ocr_text: str | None = None, timeout: float = 40.0
             last_err = f"{model}: rate limited (429)"
             continue
         if r.status_code >= 400:
-            last_err = f"{model}: HTTP {r.status_code} {r.text[:200]}"
+            last_err = f"{model}: HTTP {r.status_code} — {_err(r)}"
             if r.status_code in (400, 401, 403):
                 break  # bad key / bad request: trying other models won't help
             continue
@@ -116,7 +128,7 @@ def extract(pdf_bytes: bytes, ocr_text: str | None = None, timeout: float = 40.0
 
 def ping() -> dict:
     """Cheap connectivity check used by the Settings screen."""
-    key = os.environ.get("GEMINI_API_KEY")
+    key = _key()
     if not key:
         return {"ok": False, "detail": "No GEMINI_API_KEY configured — using the offline extractor."}
     body = {"contents": [{"role": "user", "parts": [{"text": "Reply with the single word OK."}]}],
@@ -128,7 +140,7 @@ def ping() -> dict:
                            headers={"x-goog-api-key": key})
             if r.status_code == 200:
                 return {"ok": True, "detail": f"Connected — {model}", "model": model}
-            errs.append(f"{model}: HTTP {r.status_code}")
+            errs.append(f"{model}: HTTP {r.status_code} — {_err(r)}")
             if r.status_code in (400, 401, 403):
                 break
         except httpx.HTTPError as e:
