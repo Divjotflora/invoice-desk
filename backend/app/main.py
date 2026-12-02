@@ -217,7 +217,7 @@ def stats():
 def health():
     return {"ok": True, "llm_configured": extract_llm.available(),
             "engine": "Gemini" if extract_llm.available() else "Offline rule-based extractor",
-            "models": extract_llm.model_list(), "time": datetime.now().isoformat(timespec="seconds")}
+            "models": extract_llm.model_list(), "time": pipeline.now_iso()}
 
 
 @app.post("/api/engine/test")

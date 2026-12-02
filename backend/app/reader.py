@@ -47,15 +47,25 @@ def text_layer(pdf_bytes: bytes) -> str:
 
 
 def ocr(pdf_bytes: bytes) -> dict:
+    """One Tesseract pass per page: word boxes + confidences, rebuilt into lines.
+    (Calling image_to_string and image_to_data separately would OCR every page twice.)"""
     if not HAS_TESSERACT:
         return {"text": "", "confidence": 0.0, "error": "Tesseract is not installed"}
     doc = pdfium.PdfDocument(pdf_bytes)
     texts, confs = [], []
     for page in doc:
         img = page.render(scale=300 / 72).to_pil().convert("L")
-        texts.append(pytesseract.image_to_string(img, config="--psm 6"))
-        data = pytesseract.image_to_data(img, config="--psm 6", output_type=pytesseract.Output.DICT)
-        confs += [float(c) for c in data["conf"] if str(c) not in ("-1", "-1.0")]
+        d = pytesseract.image_to_data(img, config="--psm 6", output_type=pytesseract.Output.DICT)
+        lines = {}
+        for i, word in enumerate(d["text"]):
+            if not word.strip():
+                continue
+            key = (d["block_num"][i], d["par_num"][i], d["line_num"][i])
+            lines.setdefault(key, []).append(word)
+            c = float(d["conf"][i])
+            if c >= 0:
+                confs.append(c)
+        texts.append("\n".join(" ".join(ws) for _, ws in sorted(lines.items())))
     conf = sum(confs) / len(confs) / 100 if confs else 0.0
     return {"text": "\n".join(texts).strip(), "confidence": round(conf, 3), "error": None}
 

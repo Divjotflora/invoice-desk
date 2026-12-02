@@ -16,7 +16,7 @@ import os
 import re
 import time
 import traceback
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from rapidfuzz import fuzz
 
@@ -111,22 +111,30 @@ def nice_date(iso):
         return iso
 
 
+# The business runs on Indian time; servers usually run on UTC. Fixed offset, so no tz database needed.
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def local_now():
+    return datetime.now(IST).replace(tzinfo=None)
+
+
 def now_iso():
-    return datetime.now().isoformat(timespec="seconds")
+    return local_now().isoformat(timespec="seconds")
 
 
 class Run:
     def __init__(self, run_id, delay=0.0, today=None, ts=None):
         self.id = run_id
         self.delay = delay
-        self.today = today or date.today()
+        self.today = today or local_now().date()
         self.ts = ts  # fixed timestamp for seeded history
         self.findings = []
         self.stage_findings = {}
         self.ctx = {}
 
     def _ts(self):
-        return self.ts or datetime.now().isoformat(timespec="milliseconds")
+        return self.ts or local_now().isoformat(timespec="milliseconds")
 
     def emit(self, stage, status, title, **payload):
         db.execute("INSERT INTO events(run_id, ts, stage, status, title, payload) VALUES (?,?,?,?,?,?)",
