@@ -70,11 +70,14 @@ def ocr(pdf_bytes: bytes) -> dict:
     return {"text": "\n".join(texts).strip(), "confidence": round(conf, 3), "error": None}
 
 
-def read_document(pdf_bytes: bytes) -> dict:
-    """Returns {'method': 'text_layer'|'ocr', 'text', 'chars', 'ocr_confidence'}."""
+def read_document(pdf_bytes: bytes, run_ocr: bool = True) -> dict:
+    """Returns {'method': 'text_layer'|'ocr'|'image', 'text', 'chars', 'ocr_confidence'}.
+    'image' = scanned, OCR deliberately skipped (a vision model will read the page instead)."""
     txt = text_layer(pdf_bytes)
     if len(txt.replace(" ", "").replace("\n", "")) >= MIN_TEXT_CHARS:
         return {"method": "text_layer", "text": txt, "chars": len(txt), "ocr_confidence": None}
+    if not run_ocr:
+        return {"method": "image", "text": "", "chars": 0, "ocr_confidence": None}
     o = ocr(pdf_bytes)
     return {"method": "ocr", "text": o["text"], "chars": len(o["text"]),
             "ocr_confidence": o["confidence"], "error": o["error"]}

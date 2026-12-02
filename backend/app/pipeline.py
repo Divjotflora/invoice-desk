@@ -268,11 +268,19 @@ def _run(run, pdf_bytes, filename, engine_pref):
 
     # 2 ---------------------------------------------------------------- read
     with run.stage("read") as st:
-        doc = reader.read_document(pdf_bytes)
+        # When Gemini is available it reads scanned pages itself (vision), so local OCR is skipped:
+        # on a small server Tesseract costs ~1 minute and adds nothing. It still runs as a fallback.
+        llm_planned = engine_pref in ("auto", "gemini") and extract_llm.available()
+        doc = reader.read_document(pdf_bytes, run_ocr=not llm_planned)
         ctx["doc"] = doc
         if doc["method"] == "text_layer":
             st.check("Machine-readable text layer", "pass", f"{doc['chars']} characters")
             st.summary = "Digital PDF — read the embedded text"
+        elif doc["method"] == "image":
+            st.check("Machine-readable text layer", "info", "None — this looks like a scanned image")
+            st.check("Page image", "pass", "Sent to Gemini, which reads the scan directly; local OCR is kept as the fallback")
+            st.summary = "Scanned image — Gemini will read the page image"
+            st.highlight = True
         else:
             st.check("Machine-readable text layer", "info", "None — this looks like a scanned image")
             conf = doc.get("ocr_confidence") or 0
@@ -308,6 +316,11 @@ def _run(run, pdf_bytes, filename, engine_pref):
                 run.add("extract", "warn", "extraction", "llm_fallback",
                         "AI extraction was unavailable, so the offline rule-based extractor was used.")
         if raw is None:
+            if doc["method"] == "image":  # OCR was skipped for Gemini; Gemini failed, so OCR now
+                o = reader.ocr(pdf_bytes)
+                doc.update({"method": "ocr", "text": o["text"], "chars": len(o["text"]), "ocr_confidence": o["confidence"]})
+                st.check("OCR fallback (Tesseract)", "pass" if o["confidence"] >= 0.75 else "warn",
+                         f"{len(o['text'])} characters at {o['confidence']:.0%} mean word confidence")
             raw = extract_rules.extract(doc["text"], COMPANY["gstin"])
             used = "Offline rule-based extractor"
             st.check("Rule-based extraction", "pass", "Label patterns + arithmetic line-item detection")
@@ -807,6 +820,8 @@ def _run(run, pdf_bytes, filename, engine_pref):
         conf = 1.0
         if ctx["doc"]["method"] == "ocr":
             conf *= max(0.6, ctx["doc"].get("ocr_confidence") or 0.6) ** 0.5
+        elif ctx["doc"]["method"] == "image":
+            conf *= 0.95  # scan read by vision; values can't be traced to a text layer
         if ctx.get("po_method") == "inferred":
             conf *= ctx.get("po_conf", 0.8)
         if any(f["code"] == "ungrounded" for f in run.findings):
